@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#146c94">
+  <meta name="description" content="Sin-sin Scanner untuk scan paket, cek duplikat, cari resi cancel, dan ekspor Excel.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>Sin-sin Scanner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18202a;
+      --muted: #667084;
+      --line: #d7dde8;
+      --panel: #ffffff;
+      --page: #f4f6f9;
+      --primary: #146c94;
+      --primary-soft: #e6f4f8;
+      --good: #157347;
+      --good-soft: #e8f7ef;
+      --warn: #9a3412;
+      --warn-soft: #fff1e7;
+      --bad: #b42318;
+      --bad-soft: #feeceb;
+      --shadow: 0 12px 30px rgba(24, 32, 42, 0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, rgba(20, 108, 148, 0.11), transparent 38%),
+        linear-gradient(315deg, rgba(21, 115, 71, 0.08), transparent 40%),
+        var(--page);
+      color: var(--ink);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1180px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 28px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      box-shadow: var(--shadow);
+      flex: 0 0 auto;
+      font-size: 0.88rem;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.25rem, 2vw, 1.8rem);
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      min-height: 40px;
+      border-radius: 8px;
+      padding: 0 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      border-color: #aab4c4;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn.danger {
+      color: var(--bad);
+      border-color: #f2b8b5;
+      background: #fff;
+    }
+
+    .btn.install {
+      display: none;
+    }
+
+    .btn.install.ready {
+      display: inline-flex;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.72);
+      margin-bottom: 14px;
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 7px;
+      min-height: 44px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 700;
+    }
+
+    .tab.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 6px 18px rgba(24, 32, 42, 0.09);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      padding: 16px 16px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .scan-input {
+      width: 100%;
+      height: 58px;
+      border: 2px solid #9cb6c7;
+      border-radius: 8px;
+      padding: 0 14px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .scan-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(20, 108, 148, 0.13);
+    }
+
+    .helper {
+      margin: 9px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    .status {
+      margin-top: 14px;
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 96px;
+      display: grid;
+      align-content: center;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .status.good {
+      background: var(--good-soft);
+      border-color: #b7e1c9;
+      color: var(--good);
+    }
+
+    .status.bad {
+      background: var(--bad-soft);
+      border-color: #f2b8b5;
+      color: var(--bad);
+    }
+
+    .status.warn {
+      background: var(--warn-soft);
+      border-color: #fed7aa;
+      color: var(--warn);
+    }
+
+    .status-label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      opacity: 0.85;
+    }
+
+    .status-code {
+      margin-top: 5px;
+      font-size: clamp(1.45rem, 4.5vw, 2.4rem);
+      line-height: 1.05;
+      font-weight: 900;
+      word-break: break-word;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 8px;
+      padding: 13px;
+      min-height: 86px;
+    }
+
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .stat strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .cancel-box {
+      display: none;
+      margin-top: 14px;
+    }
+
+    .cancel-box.active {
+      display: block;
+    }
+
+    label {
+      display: block;
+      font-size: 0.86rem;
+      font-weight: 800;
+      margin-bottom: 7px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 152px;
+      resize: vertical;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      outline: none;
+      background: #fff;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(20, 108, 148, 0.12);
+    }
+
+    .small-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 530px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    th,
+    td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.94rem;
+      vertical-align: middle;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: var(--muted);
+      z-index: 1;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge.good {
+      background: var(--good-soft);
+      color: var(--good);
+    }
+
+    .badge.bad {
+      background: var(--bad-soft);
+      color: var(--bad);
+    }
+
+    .badge.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .empty {
+      padding: 42px 16px;
+      text-align: center;
+      color: var(--muted);
+      background: #fff;
+      border: 1px dashed #b9c2d0;
+      border-radius: 8px;
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      flex: 0 0 auto;
+    }
+
+    @media (max-width: 860px) {
+      .topbar,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .toolbar {
+        width: 100%;
+        justify-content: stretch;
+      }
+
+      .toolbar .btn {
+        flex: 1 1 150px;
+      }
+
+      .layout {
+        display: block;
+      }
+
+      .panel + .panel {
+        margin-top: 14px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .app {
+        width: min(100% - 18px, 1180px);
+        padding-top: 12px;
+      }
+
+      .tabs,
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .tab {
+        justify-content: flex-start;
+        padding: 0 12px;
+      }
+
+      .brand {
+        align-items: flex-start;
+      }
+
+      .panel-body,
+      .panel-header {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          SS
+        </div>
+        <div>
+          <h1>Sin-sin Scanner</h1>
+          <p class="subtitle">Scan biasa, cek duplikat, dan cari resi cancel dalam satu layar.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn install" id="installBtn" type="button" title="Install Sin-sin Scanner di perangkat ini">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          Install
+        </button>
+        <button class="btn primary" id="exportBtn" type="button" title="Unduh hasil scan untuk Excel">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+          Unduh Excel
+        </button>
+        <button class="btn danger" id="resetBtn" type="button" title="Kosongkan semua data scan">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Mode scan">
+      <button class="tab active" type="button" data-mode="normal">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2"/><path d="M17 4h2a1 1 0 0 1 1 1v2"/><path d="M20 17v2a1 1 0 0 1-1 1h-2"/><path d="M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 12h10"/></svg>
+        Scan Biasa
+      </button>
+      <button class="tab" type="button" data-mode="duplicate">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M8 8h10v10H8z"/><path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Scan Duplikat
+      </button>
+      <button class="tab" type="button" data-mode="cancel">
+        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6"/><path d="M15 9l-6 6"/></svg>
+        Cari Resi Cancel
+      </button>
+    </nav>
+
+    <section class="layout">
+      <aside class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title" id="modeTitle">Scan Biasa</h2>
+          <p class="helper" id="modeHelp">Scan semua paket packing untuk menghitung total pcs dan menyimpan daftar hasil scan.</p>
+        </div>
+        <div class="panel-body">
+          <input class="scan-input" id="scanInput" type="text" autocomplete="off" inputmode="text" placeholder="Scan resi lalu Enter" autofocus>
+          <p class="helper">Input akan otomatis kosong setelah berhasil masuk.</p>
+
+          <div class="status" id="statusBox" aria-live="polite">
+            <div class="status-label">Siap scan</div>
+            <div class="status-code">-</div>
+          </div>
+
+          <div class="cancel-box" id="cancelBox">
+            <label for="cancelList">Daftar resi cancel</label>
+            <textarea id="cancelList" spellcheck="false" placeholder="Tempel daftar resi cancel di sini, satu resi per baris"></textarea>
+            <div class="small-actions">
+              <button class="btn" id="saveCancelBtn" type="button" title="Simpan daftar resi cancel">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+                Simpan Daftar
+              </button>
+              <button class="btn" id="clearCancelBtn" type="button" title="Kosongkan daftar resi cancel">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+                Kosongkan
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section>
+        <div class="stats">
+          <div class="stat">
+            <span>Total PCS</span>
+            <strong id="totalCount">0</strong>
+          </div>
+          <div class="stat">
+            <span>Duplikat</span>
+            <strong id="duplicateCount">0</strong>
+          </div>
+          <div class="stat">
+            <span>Cancel</span>
+            <strong id="cancelCount">0</strong>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Riwayat Scan</h2>
+            <p class="helper" id="historyHelp">Semua hasil scan tersimpan di sini dan ikut terunduh saat ekspor.</p>
+          </div>
+          <div class="panel-body">
+            <div id="emptyState" class="empty">Belum ada paket yang discan.</div>
+            <div class="table-wrap" id="tableWrap" hidden>
+              <table>
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>Waktu</th>
+                    <th>Mode</th>
+                    <th>Resi</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      mode: "normal",
+      scans: JSON.parse(localStorage.getItem("paket.scans") || "[]"),
+      cancelListText: localStorage.getItem("paket.cancelList") || ""
+    };
+
+    const modeCopy = {
+      normal: {
+        title: "Scan Biasa",
+        help: "Scan semua paket packing untuk menghitung total pcs dan menyimpan daftar hasil scan."
+      },
+      duplicate: {
+        title: "Scan Duplikat",
+        help: "Scan paket untuk melihat apakah resi sudah pernah masuk sebelumnya."
+      },
+      cancel: {
+        title: "Cari Resi Cancel",
+        help: "Scan resi untuk mengecek apakah paket masuk daftar cancel. Bunyi hanya aktif saat resi cancel ditemukan."
+      }
+    };
+
+    const tabs = document.querySelectorAll(".tab");
+    const scanInput = document.getElementById("scanInput");
+    const modeTitle = document.getElementById("modeTitle");
+    const modeHelp = document.getElementById("modeHelp");
+    const statusBox = document.getElementById("statusBox");
+    const cancelBox = document.getElementById("cancelBox");
+    const cancelList = document.getElementById("cancelList");
+    const historyBody = document.getElementById("historyBody");
+    const tableWrap = document.getElementById("tableWrap");
+    const emptyState = document.getElementById("emptyState");
+    const totalCount = document.getElementById("totalCount");
+    const duplicateCount = document.getElementById("duplicateCount");
+    const cancelCount = document.getElementById("cancelCount");
+
+    cancelList.value = state.cancelListText;
+
+    function normalizeCode(value) {
+      return String(value || "").trim().toUpperCase();
+    }
+
+    function cancelSet() {
+      return new Set(
+        cancelList.value
+          .split(/\r?\n|,|;|\t/g)
+          .map(normalizeCode)
+          .filter(Boolean)
+      );
+    }
+
+    function saveState() {
+      localStorage.setItem("paket.scans", JSON.stringify(state.scans));
+      localStorage.setItem("paket.cancelList", cancelList.value);
+    }
+
+    function playTone(kind) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const now = ctx.currentTime;
+      const frequency = kind === "danger" ? 190 : kind === "warn" ? 420 : 720;
+
+      osc.type = kind === "danger" ? "sawtooth" : "sine";
+      osc.frequency.setValueAtTime(frequency, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.24, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+      osc.onended = () => ctx.close();
+    }
+
+    function setStatus(type, label, code) {
+      statusBox.className = "status" + (type ? " " + type : "");
+      statusBox.innerHTML = `
+        <div class="status-label">${label}</div>
+        <div class="status-code">${code || "-"}</div>
+      `;
+    }
+
+    function scanLabel(mode) {
+      if (mode === "normal") return "Scan Biasa";
+      if (mode === "duplicate") return "Scan Duplikat";
+      return "Cari Cancel";
+    }
+
+    function statusBadge(scan) {
+      const cls = scan.statusType;
+      return `<span class="badge ${cls}">${scan.status}</span>`;
+    }
+
+    function render() {
+      const copy = modeCopy[state.mode];
+      modeTitle.textContent = copy.title;
+      modeHelp.textContent = copy.help;
+      cancelBox.classList.toggle("active", state.mode === "cancel");
+
+      tabs.forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.mode === state.mode);
+      });
+
+      totalCount.textContent = state.scans.filter((scan) => scan.mode === "normal").length;
+      duplicateCount.textContent = state.scans.filter((scan) => scan.statusType === "warn").length;
+      cancelCount.textContent = state.scans.filter((scan) => scan.statusType === "bad").length;
+
+      emptyState.hidden = state.scans.length > 0;
+      tableWrap.hidden = state.scans.length === 0;
+      historyBody.innerHTML = state.scans
+        .slice()
+        .reverse()
+        .map((scan, index) => `
+          <tr>
+            <td>${state.scans.length - index}</td>
+            <td>${scan.time}</td>
+            <td>${scanLabel(scan.mode)}</td>
+            <td><strong>${scan.code}</strong></td>
+            <td>${statusBadge(scan)}</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    function addScan(rawCode) {
+      const code = normalizeCode(rawCode);
+      if (!code) {
+        setStatus("warn", "Resi kosong", "Scan ulang");
+        return;
+      }
+
+      const seenBefore = state.scans.some((scan) => scan.code === code);
+      const isCancel = cancelSet().has(code);
+      let status = "Masuk";
+      let statusType = "good";
+
+      if (state.mode === "duplicate") {
+        if (seenBefore) {
+          status = "Duplikat";
+          statusType = "warn";
+          playTone("warn");
+        } else {
+          status = "Baru";
+          statusType = "good";
+          playTone("good");
+        }
+      } else if (state.mode === "cancel") {
+        if (isCancel) {
+          status = "Cancel";
+          statusType = "bad";
+          playTone("danger");
+        } else {
+          status = "Aman";
+          statusType = "good";
+        }
+      } else {
+        status = seenBefore ? "Sudah Pernah Masuk" : "Packing";
+        statusType = seenBefore ? "warn" : "good";
+        playTone(statusType === "warn" ? "warn" : "good");
+      }
+
+      state.scans.push({
+        code,
+        mode: state.mode,
+        status,
+        statusType,
+        time: new Date().toLocaleString("id-ID")
+      });
+
+      setStatus(statusType, status, code);
+      saveState();
+      render();
+    }
+
+    function exportExcel() {
+      if (state.scans.length === 0) {
+        setStatus("warn", "Belum ada data", "Scan dulu");
+        return;
+      }
+
+      const rows = [
+        ["No", "Waktu", "Mode", "Resi", "Status"],
+        ...state.scans.map((scan, index) => [
+          index + 1,
+          scan.time,
+          scanLabel(scan.mode),
+          scan.code,
+          scan.status
+        ])
+      ];
+
+      const htmlRows = rows.map((row) => `
+        <tr>${row.map((cell) => `<td>${String(cell).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          "\"": "&quot;",
+          "'": "&#39;"
+        }[char]))}</td>`).join("")}</tr>
+      `).join("");
+
+      const workbook = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:x="urn:schemas-microsoft-com:office:excel"
+          xmlns="http://www.w3.org/TR/REC-html40">
+          <head><meta charset="utf-8"></head>
+          <body><table>${htmlRows}</table></body>
+        </html>
+      `;
+
+      const blob = new Blob([workbook], { type: "application/vnd.ms-excel;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const date = new Date().toISOString().slice(0, 10);
+      link.href = url;
+      link.download = `hasil-scan-sin-sin-scanner-${date}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setStatus("good", "Excel siap diunduh", `${state.scans.length} data`);
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.mode = tab.dataset.mode;
+        setStatus("", "Siap scan", "-");
+        render();
+        scanInput.focus();
+      });
+    });
+
+    scanInput.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      addScan(scanInput.value);
+      scanInput.value = "";
+      scanInput.focus();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", exportExcel);
+
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById("installBtn");
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installBtn.classList.add("ready");
+    });
+
+    installBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) {
+        setStatus("warn", "Install lewat menu Chrome", "Tambahkan ke layar utama");
+        return;
+      }
+
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.classList.remove("ready");
+    });
+
+    window.addEventListener("appinstalled", () => {
+      setStatus("good", "Sin-sin Scanner terinstall", "Siap dipakai");
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Kosongkan semua riwayat scan?")) return;
+      state.scans = [];
+      saveState();
+      setStatus("", "Siap scan", "-");
+      render();
+      scanInput.focus();
+    });
+
+    document.getElementById("saveCancelBtn").addEventListener("click", () => {
+      saveState();
+      setStatus("good", "Daftar cancel tersimpan", `${cancelSet().size} resi`);
+      scanInput.focus();
+    });
+
+    document.getElementById("clearCancelBtn").addEventListener("click", () => {
+      cancelList.value = "";
+      saveState();
+      setStatus("", "Daftar cancel kosong", "-");
+      scanInput.focus();
+    });
+
+    cancelList.addEventListener("input", saveState);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js");
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
